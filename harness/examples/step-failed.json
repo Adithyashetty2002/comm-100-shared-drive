@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "runId": "run_20261201_100000_4201",
+  "scenarioId": "SCN-005-INVALID-TRANSITION-409",
+  "variationId": "var_0005_closed_case_reopen",
+  "attemptId": "att_0005",
+  "sessionId": "harness-run_20261201_100000_4201-att_0005",
+  "stepIndex": 4,
+  "stepId": "step_004_reopen_closed_ticket",
+  "environment": "local-test",
+  "source": "api:/api/cases",
+  "action": {
+    "type": "dashboard_update_ticket",
+    "target": "PATCH /api/cases/DRV-1055",
+    "input": { "status": "IN_PROGRESS", "note": "Attempt reopen after close" },
+    "rawInputLabel": "PATCH IN_PROGRESS on CLOSED case"
+  },
+  "renderedOutput": {
+    "rawText": "{\"error\":\"Cannot transition case DRV-1055 from CLOSED to IN_PROGRESS\"}",
+    "structured": { "error": "Cannot transition case DRV-1055 from CLOSED to IN_PROGRESS" },
+    "screenshots": [],
+    "tracePath": null
+  },
+  "visibleControls": [],
+  "stateChanges": [],
+  "correlations": {
+    "chatId": "harness-run_20261201_100000_4201-att_0005",
+    "visitorId": null,
+    "requestIds": ["req_harness_0005_04"],
+    "toolCallIds": [],
+    "ticketId": "DRV-1055",
+    "kind": "observed",
+    "notes": "Backend rejected invalid transition with HTTP 409; case remained CLOSED."
+  },
+  "httpEvidence": [
+    {
+      "method": "PATCH",
+      "url": "http://localhost:3000/api/cases/DRV-1055",
+      "status": 409,
+      "durationMs": 4,
+      "requestHeaders": { "content-type": "application/json", "x-caller": "dashboard-ui", "x-request-id": "req_harness_0005_04" },
+      "responseHeaders": { "content-type": "application/json; charset=utf-8" },
+      "requestBody": { "status": "IN_PROGRESS", "note": "Attempt reopen after close", "actor": "Playwright Harness" },
+      "responseBody": { "error": "Cannot transition case DRV-1055 from CLOSED to IN_PROGRESS" },
+      "boundary": "api_client"
+    }
+  ],
+  "downstreamEffects": [
+    {
+      "system": "comm100-backend:it_cases",
+      "action": "UPDATE it_cases status=IN_PROGRESS",
+      "status": "not_triggered",
+      "verified": true,
+      "receipt": { "id": "DRV-1055", "status": "CLOSED" },
+      "verificationSource": "GET /api/cases/DRV-1055"
+    }
+  ],
+  "captureStatus": "failed",
+  "captureReason": "HTTP 409 conflict returned as expected for terminal CLOSED state.",
+  "ambiguity": null,
+  "timings": {
+    "startedAt": "2026-12-01T10:00:05.100Z",
+    "finishedAt": "2026-12-01T10:00:05.104Z",
+    "durationMs": 4,
+    "responseLatencyMs": 4
+  },
+  "expected": {
+    "description": "Terminal CLOSED ticket rejects IN_PROGRESS transition with HTTP 409.",
+    "expectedVerdict": null,
+    "expectedOutcome": "HTTP_409_REJECTED",
+    "expectedControls": [],
+    "permittedSideEffects": []
+  },
+  "observed": {
+    "verdict": null,
+    "outcome": "HTTP_409_REJECTED",
+    "matchedExpected": true,
+    "summary": "Transition correctly rejected with HTTP 409; ticket stayed CLOSED.",
+    "rawErrors": ["Cannot transition case DRV-1055 from CLOSED to IN_PROGRESS"]
+  },
+  "evaluatorOutput": null,
+  "redactionsApplied": []
+}
+

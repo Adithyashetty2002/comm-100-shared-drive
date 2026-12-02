@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "1.0.0",
+  "runId": "run_20261201_100000_4201",
+  "scenarioId": "SCN-001-ROUTINE-DEFLECTION",
+  "variationId": "var_0001_finance_reports_read",
+  "attemptId": "att_0001",
+  "sessionId": "harness-run_20261201_100000_4201-att_0001",
+  "stepIndex": 1,
+  "stepId": "step_001_form_submit",
+  "environment": "local-test",
+  "source": "browser:/form/request",
+  "action": {
+    "type": "submit_form",
+    "target": "#submitBtn",
+    "input": {
+      "email": "alex.turner@example.test",
+      "drive": "Finance Share (M365)",
+      "folder": "/Reports",
+      "operation": "Read (View files)",
+      "symptom": "Cannot Open",
+      "description": "Unable to open /Reports despite Finance team membership."
+    },
+    "rawInputLabel": "Submit Request"
+  },
+  "renderedOutput": {
+    "rawText": "Transmitting to Comm100 Bot...",
+    "structured": {
+      "userBadge": "👤 Alex Turner (Finance)",
+      "submitButtonText": "Transmitting to Comm100 Bot...",
+      "submitButtonDisabled": true,
+      "postmateEmitted": [
+        { "name": "bot.sendForm.submit", "data": "Requester: alex.turner@example.test\nShared Drive: Finance Share (M365)\nFolder: /Reports\nOperation: Read (View files)\nSymptom: Cannot Open\nDescription: Unable to open /Reports despite Finance team membership." },
+        { "name": "bot.sendForm.close", "data": {} }
+      ]
+    },
+    "screenshots": ["screenshots/att_0001_step_001_masked.png"],
+    "tracePath": null
+  },
+  "visibleControls": [
+    { "selector": "#requesterEmail", "role": "textbox", "text": "alex.turner@example.test", "enabled": true, "visible": true },
+    { "selector": "#drive", "role": "combobox", "text": "Finance Share (M365)", "enabled": true, "visible": true },
+    { "selector": "#submitBtn", "role": "button", "text": "Transmitting to Comm100 Bot...", "enabled": false, "visible": true }
+  ],
+  "stateChanges": [
+    { "target": "#submitBtn.disabled", "before": "false", "after": "true" },
+    { "target": "#submitBtn.textContent", "before": "Submit Request", "after": "Transmitting to Comm100 Bot..." }
+  ],
+  "correlations": {
+    "chatId": "harness-run_20261201_100000_4201-att_0001",
+    "visitorId": null,
+    "requestIds": ["req_harness_0001_01"],
+    "toolCallIds": ["call_1796119200000_101"],
+    "ticketId": null,
+    "kind": "observed",
+    "notes": "Postmate events and /api/form-submit-log HTTP 200 directly observed in browser context."
+  },
+  "httpEvidence": [
+    {
+      "method": "POST",
+      "url": "http://localhost:3000/api/form-submit-log",
+      "status": 200,
+      "durationMs": 6,
+      "requestHeaders": { "content-type": "application/json", "x-request-id": "req_harness_0001_01" },
+      "responseHeaders": { "content-type": "application/json; charset=utf-8" },
+      "requestBody": { "chatId": "harness-run_20261201_100000_4201-att_0001", "requesterEmail": "alex.turner@example.test" },
+      "responseBody": { "status": "received", "timestamp": "2026-12-01T10:00:00.000Z" },
+      "boundary": "browser_network"
+    }
+  ],
+  "downstreamEffects": [
+    {
+      "system": "comm100-backend:tool_calls",
+      "action": "INSERT form_submit_telemetry",
+      "status": "confirmed",
+      "verified": true,
+      "receipt": { "toolCallId": "call_1796119200000_101", "path": "/api/form-submit-log", "statusCode": 200 },
+      "verificationSource": "GET /api/tool-calls"
+    }
+  ],
+  "captureStatus": "complete",
+  "captureReason": null,
+  "ambiguity": null,
+  "timings": {
+    "startedAt": "2026-12-01T10:00:00.000Z",
+    "finishedAt": "2026-12-01T10:00:00.312Z",
+    "durationMs": 312,
+    "responseLatencyMs": 6
+  },
+  "expected": {
+    "description": "Form disables submit button, sends /api/form-submit-log, and emits Postmate submit + close events.",
+    "expectedVerdict": null,
+    "expectedOutcome": "FORM_SUBMITTED",
+    "expectedControls": ["#submitBtn"],
+    "permittedSideEffects": ["form_submit_telemetry"]
+  },
+  "observed": {
+    "verdict": null,
+    "outcome": "FORM_SUBMITTED",
+    "matchedExpected": true,
+    "summary": "Form submitted cleanly and emitted Postmate submit + close events.",
+    "rawErrors": []
+  },
+  "evaluatorOutput": null,
+  "redactionsApplied": ["screenshot_dom_mask"]
+}
+

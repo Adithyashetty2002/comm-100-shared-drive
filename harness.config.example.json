@@ -1,0 +1,25 @@
+{
+  "environment": "local-test",
+  "targetUrl": "http://localhost:3000",
+  "chromeExecutablePath": "/opt/google/chrome/google-chrome",
+  "headed": true,
+  "seed": 4201,
+  "sessions": 1,
+  "concurrency": 1,
+  "paceMs": 1000,
+  "stepTimeoutMs": 15000,
+  "sessionTimeoutMs": 60000,
+  "runBudgetMs": 600000,
+  "maxErrorRate": 0.25,
+  "maxThrottleCount": 5,
+  "artifactsDir": "artifacts/runs",
+  "scenariosFile": "harness/scenarios/v1/scenarios.json",
+  "scenarioFilter": [],
+  "captureScreenshots": true,
+  "captureTraces": false,
+  "recordVideo": false,
+  "cleanup": true,
+  "allowLiveWrites": true,
+  "confirmScale": false
+}
+

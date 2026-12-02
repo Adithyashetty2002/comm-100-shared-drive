@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.0.0",
+  "runId": "run_20261201_100000_4201",
+  "scenarioId": "SCN-002-TICKET-LIFECYCLE",
+  "variationId": "var_0002_finance_invoices_write",
+  "attemptId": "att_0002",
+  "sessionId": "harness-run_20261201_100000_4201-att_0002",
+  "stepIndex": 2,
+  "stepId": "step_002_resolve_raise_ticket",
+  "environment": "local-test",
+  "source": "webhook:/api/resolve",
+  "action": {
+    "type": "webhook_call",
+    "target": "POST /api/resolve",
+    "input": {
+      "chatId": "harness-run_20261201_100000_4201-att_0002",
+      "email": "jordan.lee@example.test",
+      "drive": "Finance Share (M365)",
+      "folder": "/Invoices",
+      "operation": "Write (Edit files)",
+      "question": "Not Resolved - Raise Ticket"
+    },
+    "rawInputLabel": "Not Resolved - Raise Ticket"
+  },
+  "renderedOutput": {
+    "rawText": null,
+    "structured": null,
+    "screenshots": [],
+    "tracePath": null
+  },
+  "visibleControls": [],
+  "stateChanges": [],
+  "correlations": {
+    "chatId": "harness-run_20261201_100000_4201-att_0002",
+    "visitorId": null,
+    "requestIds": ["req_harness_0002_02"],
+    "toolCallIds": [],
+    "ticketId": "DRV-1056",
+    "kind": "observed",
+    "notes": "Client timed out waiting for HTTP response, but post-timeout verification via GET /api/webhook-logs confirmed DRV-1056 was created."
+  },
+  "httpEvidence": [
+    {
+      "method": "POST",
+      "url": "http://localhost:3000/api/resolve",
+      "status": null,
+      "durationMs": 5002,
+      "requestHeaders": { "content-type": "application/json", "x-request-id": "req_harness_0002_02" },
+      "responseHeaders": {},
+      "requestBody": { "chatId": "harness-run_20261201_100000_4201-att_0002", "question": "Not Resolved - Raise Ticket" },
+      "responseBody": null,
+      "boundary": "api_client"
+    }
+  ],
+  "downstreamEffects": [
+    {
+      "system": "comm100-backend:it_cases",
+      "action": "CREATE IT Case",
+      "status": "confirmed",
+      "verified": true,
+      "receipt": { "ticketId": "DRV-1056", "status": "OPEN" },
+      "verificationSource": "GET /api/cases/DRV-1056"
+    }
+  ],
+  "captureStatus": "timed_out",
+  "captureReason": "Request exceeded stepTimeoutMs (5000ms); downstream state verified post-timeout.",
+  "ambiguity": {
+    "mayHaveTakenEffect": true,
+    "reason": "POST /api/resolve timed out client-side; post-timeout check found DRV-1056 in it_cases.",
+    "verificationAttempted": true,
+    "verifiedOutcome": "EFFECT_CONFIRMED_DRV-1056"
+  },
+  "timings": {
+    "startedAt": "2026-12-01T10:00:02.000Z",
+    "finishedAt": "2026-12-01T10:00:07.015Z",
+    "durationMs": 5015,
+    "responseLatencyMs": null
+  },
+  "expected": {
+    "description": "Raises an OPEN IT ticket DRV-xxxx or returns idempotent existing ticket.",
+    "expectedVerdict": "CONFIRMED_DENIAL",
+    "expectedOutcome": "TICKET_CREATED",
+    "expectedControls": [],
+    "permittedSideEffects": ["create_it_case"]
+  },
+  "observed": {
+    "verdict": null,
+    "outcome": null,
+    "matchedExpected": null,
+    "summary": "HTTP response timed out; post-timeout reconciliation confirmed DRV-1056 was created.",
+    "rawErrors": ["Request timeout after 5000ms"]
+  },
+  "evaluatorOutput": null,
+  "redactionsApplied": []
+}
+

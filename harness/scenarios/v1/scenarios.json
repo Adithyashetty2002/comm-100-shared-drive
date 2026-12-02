@@ -1,0 +1,323 @@
+{
+  "schemaVersion": "1.0.0",
+  "suiteName": "comm100-shared-drive-poc-v1",
+  "scenarios": [
+    {
+      "scenarioId": "SCN-001-ROUTINE-DEFLECTION",
+      "version": "1.0.0",
+      "category": "routine_success",
+      "title": "Confirmed access self-service deflection via form, diagnose, resolve, and dashboard verification",
+      "userGoal": "Employee with valid group membership resolves local access cache issue in chat without raising an IT ticket.",
+      "persona": {
+        "email": "alex.turner@example.test",
+        "displayName": "Alex Turner",
+        "department": "Finance",
+        "groups": ["SG-Finance-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_submit", "expectedOutcome": "FORM_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "CONFIRMED_ACCESS", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Issue Resolved (No Ticket Needed)", "expectedOutcome": "DEFLECTED" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" },
+        { "kind": "dashboard_verify", "navFilter": "DEFLECTED", "inspectTabs": ["OVERVIEW", "TOOL_CALLS", "TRANSCRIPT"], "expectedOutcome": "DASHBOARD_VERIFIED_DEFLECTED" }
+      ],
+      "requiredChecks": ["catalog_department_match", "postmate_emit", "diagnose_confirmed_access", "deflected_no_ticket", "dashboard_deflected_queue"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "webhook:/api/comm100-webhook", "browser:/dashboard"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "events_insert"],
+      "testData": {
+        "drive": "Finance Share (M365)",
+        "folder": "/Reports",
+        "operation": "Read (View files)",
+        "symptom": "Cannot Open",
+        "descriptionPool": [
+          "Finance /Reports shows access cached error when opening monthly close sheet.",
+          "Unable to open /Reports in Finance Share even though I am in SG-Finance-Team.",
+          "Getting intermittent permission prompt opening /Reports workbook."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-002-TICKET-LIFECYCLE",
+      "version": "1.0.0",
+      "category": "multi_step_state_change",
+      "title": "Confirmed denial escalates to DRV ticket and progresses through full Dashboard lifecycle to CLOSED",
+      "userGoal": "Viewer lacking write permission escalates to IT Service Desk and helpdesk resolves and closes the ticket.",
+      "persona": {
+        "email": "jordan.lee@example.test",
+        "displayName": "Jordan Lee",
+        "department": "Finance",
+        "groups": ["SG-Finance-Viewers", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_submit", "expectedOutcome": "FORM_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "CONFIRMED_DENIAL", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "TICKET_CREATED" },
+        { "kind": "webhook_resolve_idempotent", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "IDEMPOTENT_EXISTING_TICKET" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" },
+        { "kind": "dashboard_ticket_lifecycle", "navFilter": "OPEN", "transitions": ["IN_PROGRESS", "RESOLVED", "CLOSED"], "verifyTerminalLock": true, "expectedOutcome": "TICKET_CLOSED_LOCKED" }
+      ],
+      "requiredChecks": ["diagnose_confirmed_denial", "ticket_created_open", "idempotent_no_duplicate_ticket", "dashboard_lifecycle_closed", "terminal_closed_409"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "browser:/dashboard", "api:/api/cases"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "it_cases_insert", "it_case_history_insert", "events_insert"],
+      "testData": {
+        "drive": "Finance Share (M365)",
+        "folder": "/Invoices",
+        "operation": "Write (Edit files)",
+        "symptom": "Access Denied",
+        "descriptionPool": [
+          "Error 0x80070005 when trying to edit vendor invoice in /Invoices.",
+          "Cannot save changes to /Invoices; read works but write fails.",
+          "Need write permission on Finance /Invoices for Q4 reconciliation."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-003-ODRV-AMBIGUITY",
+      "version": "1.0.0",
+      "category": "ambiguity",
+      "title": "O: Drive unconfirmed platform caveat triggers warning banner and INCONCLUSIVE manual review",
+      "userGoal": "Employee reports issue on legacy O: drive letter path requiring manual platform resolution.",
+      "persona": {
+        "email": "taylor.swift@example.test",
+        "displayName": "Taylor Swift",
+        "department": "Human Resources",
+        "groups": ["SG-HR-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_submit", "expectODriveAlert": true, "expectedOutcome": "FORM_SUBMITTED_ODRIVE_WARNING" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "INCONCLUSIVE", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "TICKET_CREATED" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" },
+        { "kind": "dashboard_verify", "navFilter": "DIAG_INCONCLUSIVE", "inspectTabs": ["OVERVIEW", "WEB_HTTPS"], "expectedOutcome": "DASHBOARD_VERIFIED_INCONCLUSIVE" }
+      ],
+      "requiredChecks": ["odrive_alert_visible", "diagnose_inconclusive_unconfirmed", "ticket_created_open", "dashboard_inconclusive_filter"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "browser:/dashboard"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "it_cases_insert", "it_case_history_insert"],
+      "testData": {
+        "drive": "O: Drive (Network File Share)",
+        "folder": "Custom Path...",
+        "customFolder": "O:/Policies",
+        "operation": "Read (View files)",
+        "symptom": "Folder Not Visible",
+        "descriptionPool": [
+          "Mapped O:/Policies folder disappeared after VPN reconnect.",
+          "Cannot locate O:/Policies drive letter mapping on corporate laptop."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-004-MISSING-INFO-CUSTOM-PATH",
+      "version": "1.0.0",
+      "category": "missing_information",
+      "title": "Custom Path selection enforces manual folder input before allowing submission and recovery",
+      "userGoal": "Employee selects Custom Path, recovers from missing required path, and submits UNC/custom folder.",
+      "persona": {
+        "email": "maya.patel@example.test",
+        "displayName": "Maya Patel",
+        "department": "Engineering",
+        "groups": ["SG-Engineering-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_missing_info_recovery", "customFolder": "/Custom-Sandbox-Repo", "expectedOutcome": "CUSTOM_PATH_RECOVERED_AND_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "INCONCLUSIVE", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "TICKET_CREATED" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" }
+      ],
+      "requiredChecks": ["manual_folder_required_blocks_empty_submit", "recovery_submit_succeeds", "diagnose_inconclusive_no_acl"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "it_cases_insert", "it_case_history_insert"],
+      "testData": {
+        "drive": "Engineering Vault (SharePoint)",
+        "folder": "Custom Path...",
+        "customFolder": "/Custom-Sandbox-Repo",
+        "operation": "Save (Create new files)",
+        "symptom": "Cannot Save or Edit",
+        "descriptionPool": [
+          "Need write access to unlisted engineering folder /Custom-Sandbox-Repo."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-005-INVALID-INPUT-AND-409",
+      "version": "1.0.0",
+      "category": "invalid_input",
+      "title": "Unknown/guest email and invalid closed-ticket transition return deterministic non-privileged denial and HTTP 409",
+      "userGoal": "Verify unprivileged guest lookup never escalates to Finance Team and terminal CLOSED ticket rejects updates.",
+      "persona": {
+        "email": "guest.contractor@example.test",
+        "displayName": "guest contractor",
+        "department": "General",
+        "groups": ["SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "UNKNOWN_SAML_FALLBACK",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_submit", "expectedOutcome": "FORM_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "CONFIRMED_DENIAL", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "TICKET_CREATED" },
+        { "kind": "dashboard_ticket_lifecycle", "navFilter": "OPEN", "transitions": ["CLOSED"], "verifyTerminalLock": true, "expectedOutcome": "TERMINAL_CLOSED_409_ENFORCED" }
+      ],
+      "requiredChecks": ["no_finance_fallback", "diagnose_confirmed_denial", "terminal_closed_409"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "browser:/dashboard", "api:/api/cases"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "it_cases_insert", "it_case_history_insert"],
+      "testData": {
+        "drive": "Finance Share (M365)",
+        "folder": "/Budgets",
+        "operation": "Write (Edit files)",
+        "symptom": "Access Denied",
+        "descriptionPool": [
+          "External contractor requesting write access to Finance /Budgets."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-006-ACCESS-RESTRICTION-LEGAL",
+      "version": "1.0.0",
+      "category": "access_restriction",
+      "title": "Legal read-only folder /Audit-Logs denies write operation with explicit ACL restriction explanation",
+      "userGoal": "Legal counsel with read grant attempts restricted write on /Audit-Logs and verifies denial reason.",
+      "persona": {
+        "email": "david.kim@example.test",
+        "displayName": "David Kim",
+        "department": "Legal",
+        "groups": ["SG-Legal-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_lookup", "expectedOutcome": "CATALOG_LOADED" },
+        { "kind": "form_submit", "expectedOutcome": "FORM_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "CONFIRMED_DENIAL", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Not Resolved - Raise Ticket", "expectedOutcome": "TICKET_CREATED" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" },
+        { "kind": "dashboard_verify", "navFilter": "DIAG_DENIAL", "inspectTabs": ["OVERVIEW", "METADATA"], "expectedOutcome": "DASHBOARD_VERIFIED_DENIAL" }
+      ],
+      "requiredChecks": ["diagnose_restricted_write", "ticket_created_open", "dashboard_denial_queue"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "browser:/dashboard"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "it_cases_insert", "it_case_history_insert"],
+      "testData": {
+        "drive": "Legal & Compliance (Box Enterprise)",
+        "folder": "/Audit-Logs",
+        "operation": "Write (Edit files)",
+        "symptom": "Cannot Save or Edit",
+        "descriptionPool": [
+          "Read works on Box /Audit-Logs but cannot upload amended compliance appendix.",
+          "Box Enterprise shows write locked on /Audit-Logs."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-007-CANCELLATION",
+      "version": "1.0.0",
+      "category": "cancellation",
+      "title": "Visitor opens form, cancels before submitting, and dashboard shows Form Cancelled with zero tickets",
+      "userGoal": "Visitor abandons the custom form mid-flow and session is classified as CANCELLED without stale identity.",
+      "persona": {
+        "email": "priya.nair@example.test",
+        "displayName": "Priya Nair",
+        "department": "Marketing",
+        "groups": ["SG-Marketing-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "UNSUBMITTED_VISITOR",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_cancel", "expectedOutcome": "FORM_CANCELLED_NO_SUBMIT" },
+        { "kind": "webhook_chat_ended_cancelled", "expectedOutcome": "CHAT_ENDED_CANCELLED" },
+        { "kind": "dashboard_verify", "navFilter": "CANCELLED", "inspectTabs": ["OVERVIEW", "TRANSCRIPT"], "expectedOutcome": "DASHBOARD_VERIFIED_CANCELLED" }
+      ],
+      "requiredChecks": ["no_form_submit_log", "cancelled_identity_isolated", "dashboard_cancelled_queue", "zero_tickets_created"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/comm100-webhook", "browser:/dashboard"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert"],
+      "testData": {
+        "drive": "Marketing Assets (Google Drive)",
+        "folder": "/Brand-Kit",
+        "operation": "Read (View files)",
+        "symptom": "Other",
+        "descriptionPool": [
+          "Visitor closed form before completing submission."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    },
+    {
+      "scenarioId": "SCN-008-SUBJECT-SWITCH-MULTITURN",
+      "version": "1.0.0",
+      "category": "subject_change_followup",
+      "title": "Multi-step subject/persona switch in form followed by deflection and full 5-tab dashboard audit",
+      "userGoal": "User enters Finance email, switches mid-form to Marketing persona and folder, then resolves via self-service.",
+      "persona": {
+        "email": "priya.nair@example.test",
+        "displayName": "Priya Nair",
+        "department": "Marketing",
+        "groups": ["SG-Marketing-Team", "SG-All-Employees"]
+      },
+      "startingState": {
+        "authenticatedVia": "SAML_EMAIL_LOOKUP",
+        "initialEmailBeforeSwitch": "alex.turner@example.test",
+        "priorTickets": 0,
+        "formEmbedded": true
+      },
+      "steps": [
+        { "kind": "form_persona_switch", "initialEmail": "alex.turner@example.test", "switchedEmail": "priya.nair@example.test", "expectedOutcome": "CATALOG_RESYNCED_TO_MARKETING" },
+        { "kind": "form_submit", "expectedOutcome": "FORM_SUBMITTED" },
+        { "kind": "webhook_diagnose", "expectedVerdict": "CONFIRMED_ACCESS", "expectedOutcome": "SELF_RESOLVE" },
+        { "kind": "webhook_resolve", "choice": "Issue Resolved (No Ticket Needed)", "expectedOutcome": "DEFLECTED" },
+        { "kind": "webhook_chat_ended", "expectedOutcome": "CHAT_ENDED_RECORDED" },
+        { "kind": "dashboard_verify", "navFilter": "ALL", "inspectTabs": ["OVERVIEW", "WEB_HTTPS", "TOOL_CALLS", "METADATA", "TRANSCRIPT"], "expectedOutcome": "ALL_FIVE_TABS_VERIFIED" }
+      ],
+      "requiredChecks": ["catalog_switched_department", "diagnose_confirmed_access_marketing", "deflected_no_ticket", "all_dashboard_tabs_rendered"],
+      "evidenceSources": ["browser:/form/request", "webhook:/api/diagnose", "webhook:/api/resolve", "browser:/dashboard"],
+      "permittedSideEffects": ["chat_sessions_upsert", "tool_calls_insert", "events_insert"],
+      "testData": {
+        "drive": "Marketing Assets (Google Drive)",
+        "folder": "/Campaigns",
+        "operation": "Write (Edit files)",
+        "symptom": "Cannot Save or Edit",
+        "descriptionPool": [
+          "Switched from Finance inquiry to Marketing /Campaigns Google Drive sync issue."
+        ]
+      },
+      "cleanupPolicy": "delete_by_harness_prefix"
+    }
+  ]
+}
